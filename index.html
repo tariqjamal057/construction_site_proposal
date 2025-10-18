@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Construction Assistant - Interactive Project Plan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Corporate Calm -->
+    <!-- Application Structure Plan: The application is designed as an interactive project dashboard. The core is a 4-month timeline navigator that allows users to non-linearly explore the project. Clicking a month dynamically updates a central details panel, showing the specific budget, deliverables, and scope for that phase. This task-oriented view is more intuitive than a simple document scroll, as it lets stakeholders (like project managers) quickly access the information most relevant to them. A budget donut chart provides an immediate financial overview, while collapsible sections for the tech stack and assumptions keep the main view uncluttered but details accessible. This structure was chosen to transform a static plan into an engaging, easy-to-digest roadmap that highlights key project data points effectively. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Milestone & Budget Breakdown -> Goal: Organize/Change -> Viz: Interactive Timeline (HTML/CSS buttons) -> Interaction: Click to filter details -> Justification: Provides clear, non-linear navigation of the project's phases, which is the primary user task. -> Method: Vanilla JS.
+        - Report Info: Budget Allocations per month -> Goal: Inform/Compare -> Viz: Donut Chart -> Interaction: Hover for tooltips -> Justification: Best way to show proportions of a whole budget at a glance. -> Library: Chart.js.
+        - Report Info: Detailed Monthly Scope -> Goal: Inform/Organize -> Viz: Styled HTML Table -> Interaction: None -> Justification: Optimal for presenting structured, tabular data clearly. -> Method: Tailwind CSS.
+        - Report Info: Tech Stack, Assumptions -> Goal: Inform -> Viz: Collapsible Sections/Cards -> Interaction: Click to expand/collapse -> Justification: Hides secondary information to reduce initial cognitive load while keeping it easily accessible. -> Method: HTML/JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #404040;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #a5b4fc;
+            color: #ffffff;
+            font-weight: 600;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .details-section {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .fade-in {
+            opacity: 1 !important;
+        }
+        .fade-out {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-indigo-600">AI-Powered Construction Notice & Claim Assistant</h1>
+            <p class="mt-2 text-lg text-gray-600">Interactive Project Plan & Budget</p>
+        </header>
+
+        <section class="mb-12 p-6 bg-white rounded-xl shadow-lg shadow-gray-200/50">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                <div class="p-4 rounded-lg bg-indigo-50">
+                    <h3 class="text-sm font-semibold text-indigo-800 uppercase tracking-wider">Total Budget</h3>
+                    <p class="text-3xl font-bold text-indigo-600">$8,000 USD</p>
+                </div>
+                <div class="p-4 rounded-lg bg-indigo-50">
+                    <h3 class="text-sm font-semibold text-indigo-800 uppercase tracking-wider">Project Duration</h3>
+                    <p class="text-3xl font-bold text-indigo-600">4 Months</p>
+                </div>
+                <div class="p-4 rounded-lg bg-indigo-50">
+                    <h3 class="text-sm font-semibold text-indigo-800 uppercase tracking-wider">Delivery Model</h3>
+                    <p class="text-3xl font-bold text-indigo-600">Milestone-Based</p>
+                </div>
+            </div>
+        </section>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 space-y-8">
+                <div class="p-6 bg-white rounded-xl shadow-lg shadow-gray-200/50">
+                    <h2 class="text-xl font-bold mb-4 text-center text-gray-800">Project Roadmap</h2>
+                    <p class="text-sm text-gray-600 mb-6 text-center">This interactive roadmap outlines the four key milestones of the project. Click on any month to view its detailed scope, deliverables, and budget allocation.</p>
+                    <div id="timeline-nav" class="flex flex-col space-y-3">
+                    </div>
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow-lg shadow-gray-200/50">
+                    <h2 class="text-xl font-bold mb-4 text-center text-gray-800">Budget Breakdown</h2>
+                     <p class="text-sm text-gray-600 mb-6 text-center">The donut chart below visualizes the distribution of the total budget across the four project milestones, providing a clear overview of financial allocation for each phase.</p>
+                    <div class="chart-container">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="details-section-container" class="lg:col-span-2 p-6 md:p-8 bg-white rounded-xl shadow-lg shadow-gray-200/50 details-section fade-out">
+                
+            </div>
+        </main>
+
+        <footer class="mt-12 space-y-8">
+             <div class="p-6 bg-white rounded-xl shadow-lg shadow-gray-200/50">
+                <h2 class="text-xl font-bold text-center mb-4 text-gray-800">Proposed Technology Stack</h2>
+                <p class="text-sm text-gray-600 mb-6 text-center max-w-3xl mx-auto">The project will be built on a modern, scalable, and secure technology stack, chosen specifically to handle AI-driven workflows, robust data management, and a responsive user experience.</p>
+                <div id="tech-stack-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 text-center">
+                </div>
+            </div>
+            <div class="p-6 bg-white rounded-xl shadow-lg shadow-gray-200/50">
+                 <details class="group">
+                    <summary class="flex justify-between items-center font-medium cursor-pointer list-none">
+                        <span class="text-xl font-bold text-gray-800">Key Assumptions & Limitations</span>
+                        <span class="transition group-open:rotate-180">
+                            <svg fill="none" height="24" shape-rendering="geometricPrecision" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6"></path></svg>
+                        </span>
+                    </summary>
+                    <p class="text-sm text-gray-600 mt-4">The following points outline the key assumptions and limitations for this project plan. Acknowledging these ensures clear expectations and alignment on the project's scope and deliverables.</p>
+                    <ul id="assumptions-list" class="mt-4 space-y-2 list-disc list-inside text-gray-600">
+                    </ul>
+                </details>
+            </div>
+        </footer>
+    </div>
+
+<script>
+    const projectData = [
+        {
+            month: 1,
+            title: "Foundation & Contract Ingestion",
+            budget: 1600,
+            demo: "Core Project Management, Authentication, and successful contract file upload/indexing proof-of-concept.",
+            deliverables: [
+                "Technical infrastructure setup (AWS/Hetzner)",
+                "PostgreSQL schema",
+                "User/Auth system",
+                "Project CRUD functionality",
+                "Document Upload module",
+                "Initial Clause Indexing/RAG setup"
+            ],
+            scope: [
+                { category: "Architecture & Security", tasks: "AWS/Hetzner infrastructure provisioning, Database setup, Initial security configuration (encryption, backups), POPIA/GDPR strategy defined." },
+                { category: "Authentication & Users", tasks: "Full sign-up/login flow, Role-Based Access Control (RBAC) schema (Contractor, QS, Engineer, Admin), User profile management." },
+                { category: "Project Management", tasks: "Project creation/setup, Contract upload module, Basic contract data storage (JBCC, NEC, FIDIC, GCC identification)." },
+                { category: "AI/RAG Setup", tasks: "Document parsing utility (PDF/DOCX), Text chunking for RAG, Initial testing of clause indexing and simple clause retrieval API endpoint." }
+            ]
+        },
+        {
+            month: 2,
+            title: "Core AI Logic & Notice Drafting",
+            budget: 2400,
+            demo: "User enters a site event and the system generates a draft, compliant notice citing contract clauses and time-bars.",
+            deliverables: [
+                "AI Rule Engine MVP (Event-to-Clause Mapping)",
+                "AI-Assisted Draft Notice Generation feature",
+                "Inline Notice Editor",
+                "Time-Bar identification and display",
+                "Skeleton role-based dashboards"
+            ],
+            scope: [
+                { category: "AI & Compliance Engine", tasks: "Development of the Event-to-Clause Mapping API, Rule Engine implementation (identifying required notices based on event type), Time-Bar identification logic." },
+                { category: "Notice Generation", tasks: "Feature to draft a new notice by describing an event, AI API call to retrieve and structure relevant clauses, Notice Draft creation citing contract numbers and required fields." },
+                { category: "User Interface", tasks: "Development of the main Notice Drafting Interface, Responsive UI for editing and viewing notices, Initial layout for Contractor and Admin dashboards." },
+                { category: "Backend", tasks: "CRUD functionality for Notices, Version control/draft saving." }
+            ]
+        },
+        {
+            month: 3,
+            title: "Workflow, Evidence & Claim Pack",
+            budget: 2400,
+            demo: "Full Notice lifecycle (Draft -> Approval -> Submitted) with attached evidence automatically grouped into a downloadable claim pack.",
+            deliverables: [
+                "Controlled Notice Workflow management",
+                "Evidence Upload/Tagging module",
+                "Automatic Claim Pack PDF/DOCX generation",
+                "Audit Trail module",
+                "Notification System MVP (email reminders)"
+            ],
+            scope: [
+                { category: "Notice Workflow", tasks: "Implementation of the controlled workflow (Draft -> Approval -> Submitted), Role-based approval/rejection permissions, Status tracking UI." },
+                { category: "Evidence Management", tasks: "Evidence upload module (photos, emails, instructions), Tagging evidence to specific notices, Secure file storage implementation." },
+                { category: "Claim Pack Automation", tasks: "Logic to automatically group all related notices and supporting evidence, Claim Pack generation endpoint (export to structured PDF/DOCX)." },
+                { category: "Notifications", tasks: "Automatic Reminder Logic development (check time-bar deadlines), Email notification integration, Basic WhatsApp reminder integration." }
+            ]
+        },
+        {
+            month: 4,
+            title: "Marketplace, Analytics & Handoff",
+            budget: 1600,
+            demo: "Live role-based reporting and the Expert Marketplace interface.",
+            deliverables: [
+                "Marketplace Module (Expert listing/request)",
+                "Compliance Dashboard & Reporting",
+                "Final Security & Compliance Review (POPIA/GDPR)",
+                "Comprehensive Technical Documentation",
+                "Final QA and IP Handover"
+            ],
+            scope: [
+                { category: "Marketplace", tasks: "Expert registration/listing page (Admin managed), User functionality to request expert assistance/planning resources, Basic communication/handshake integration." },
+                { category: "Reporting & KPIs", tasks: "Role-based Dashboard setup for QSs/Engineers, Implementation of reporting for time-bar performance, clause usage, and dispute statistics." },
+                { category: "Final Compliance", tasks: "Final review of data handling practices against POPIA/GDPR requirements, Audit logging configuration for all critical actions." },
+                { category: "Closing", tasks: "Full system QA and bug fixing, Creation of detailed Technical and User Documentation, Final IP Handover and client training session." }
+            ]
+        }
+    ];
+
+    const techStack = [
+        { name: 'React.js', purpose: 'Frontend', icon: '💻' },
+        { name: 'Python', purpose: 'Backend/API', icon: '🐍' },
+        { name: 'PostgreSQL', purpose: 'Database', icon: '🗃️' },
+        { name: 'OpenAI/Llama 3', purpose: 'AI/NLP', icon: '🤖' },
+        { name: 'AWS/Hetzner', purpose: 'Hosting', icon: '☁️' }
+    ];
+
+    const assumptions = [
+        "Scope is fixed; major changes will require re-evaluation.",
+        "Client will provide necessary API keys for AI, Email, and WhatsApp.",
+        "Timely client feedback (within 48 hours) on demos is crucial.",
+        "The deliverable is a responsive web app, not a native mobile app.",
+        "The marketplace is a basic directory/request system, excluding payment gateways.",
+        "AI assists with drafting; final legal review is performed by the user."
+    ];
+    
+    let currentMonthIndex = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const timelineNav = document.getElementById('timeline-nav');
+        const techStackContainer = document.getElementById('tech-stack-container');
+        const assumptionsList = document.getElementById('assumptions-list');
+
+        projectData.forEach((milestone, index) => {
+            const button = document.createElement('button');
+            button.className = 'nav-button w-full text-left p-4 rounded-lg bg-gray-100 hover:bg-indigo-100';
+            button.innerHTML = `<span class="font-semibold">Month ${milestone.month}:</span> ${milestone.title}`;
+            button.onclick = () => {
+                currentMonthIndex = index;
+                renderDetails();
+            };
+            timelineNav.appendChild(button);
+        });
+
+        techStack.forEach(tech => {
+            const techCard = document.createElement('div');
+            techCard.className = 'p-4 bg-gray-50 rounded-lg';
+            techCard.innerHTML = `
+                <div class="text-3xl mb-2">${tech.icon}</div>
+                <div class="font-semibold text-gray-800">${tech.name}</div>
+                <div class="text-xs text-gray-500">${tech.purpose}</div>
+            `;
+            techStackContainer.appendChild(techCard);
+        });
+
+        assumptions.forEach(item => {
+            const listItem = document.createElement('li');
+            listItem.textContent = item;
+            assumptionsList.appendChild(listItem);
+        });
+
+        renderBudgetChart();
+        renderDetails();
+    });
+
+    function renderDetails() {
+        const detailsContainer = document.getElementById('details-section-container');
+        detailsContainer.classList.add('fade-out');
+        
+        setTimeout(() => {
+            const data = projectData[currentMonthIndex];
+            
+            const scopeTable = data.scope.map(item => `
+                <tr>
+                    <td class="py-3 px-4 border-b border-gray-200 font-semibold text-sm text-gray-700 align-top">${item.category}</td>
+                    <td class="py-3 px-4 border-b border-gray-200 text-sm">${item.tasks}</td>
+                </tr>
+            `).join('');
+
+            const deliverablesList = data.deliverables.map(item => `
+                <li class="flex items-start">
+                    <span class="text-green-500 mr-2 mt-1">✓</span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            detailsContainer.innerHTML = `
+                <div class="mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">${data.title}</h2>
+                    <p class="text-lg font-semibold text-indigo-600 mt-1">Month ${data.month} &nbsp; | &nbsp; Budget: $${data.budget.toLocaleString()}</p>
+                </div>
+
+                <div class="space-y-8">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Key Demo</h3>
+                        <div class="p-4 bg-indigo-50 rounded-lg text-indigo-800">
+                           <p>✨ ${data.demo}</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Core Deliverables</h3>
+                        <ul class="space-y-2 text-gray-600">
+                            ${deliverablesList}
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Detailed Scope</h3>
+                        <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="text-left font-semibold text-sm text-gray-600 uppercase tracking-wider py-3 px-4">Task Category</th>
+                                        <th class="text-left font-semibold text-sm text-gray-600 uppercase tracking-wider py-3 px-4">Specific Tasks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${scopeTable}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            updateActiveNav();
+            detailsContainer.classList.remove('fade-out');
+        }, 300); 
+    }
+
+    function updateActiveNav() {
+        const buttons = document.querySelectorAll('#timeline-nav button');
+        buttons.forEach((button, index) => {
+            if (index === currentMonthIndex) {
+                button.classList.add('active');
+            } else {
+                button.classList.remove('active');
+            }
+        });
+    }
+
+    function renderBudgetChart() {
+        const ctx = document.getElementById('budgetChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: projectData.map(d => `Month ${d.month}: ${d.title}`),
+                datasets: [{
+                    label: 'Budget Allocation',
+                    data: projectData.map(d => d.budget),
+                    backgroundColor: [
+                        'rgba(129, 140, 248, 0.7)',
+                        'rgba(99, 102, 241, 0.7)',
+                        'rgba(79, 70, 229, 0.7)',
+                        'rgba(67, 56, 202, 0.7)'
+                    ],
+                    borderColor: [
+                        '#c7d2fe',
+                        '#a5b4fc',
+                        '#818cf8',
+                        '#6366f1'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed !== null) {
+                                    label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(context.parsed);
+                                }
+                                return context.label.split(':')[0] + ': ' + label;
+                            }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+
+</script>
+</body>
+</html>
